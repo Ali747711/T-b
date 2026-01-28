@@ -1,0 +1,206 @@
+import React, { useCallback, useState } from 'react';
+import { NextPage } from 'next';
+import useDeviceDetect from '../../libs/hooks/useDeviceDetect';
+import withLayoutBasic from '../../libs/components/layout/LayoutBasic';
+import { Box, Button, Checkbox, FormControlLabel, FormGroup, Stack } from '@mui/material';
+import { useRouter } from 'next/router';
+import { logIn, signUp } from '../../libs/auth';
+import { sweetMixinErrorAlert } from '../../libs/sweetAlert';
+import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
+
+export const getStaticProps = async ({ locale }: any) => ({
+    props: {
+        ...(await serverSideTranslations(locale, ['common'])),
+    },
+});
+
+const Join: NextPage = () => {
+    const router = useRouter();
+    const device = useDeviceDetect();
+    const [input, setInput] = useState({ nick: '', password: '', phone: '', type: 'USER' });
+    const [loginView, setLoginView] = useState<boolean>(true);
+
+    /** HANDLERS **/
+    const viewChangeHandler = (state: boolean) => {
+        setLoginView(state);
+    };
+
+    const checkUserTypeHandler = (e: any) => {
+        const checked = e.target.checked;
+        if (checked) {
+            const value = e.target.name;
+            handleInput('type', value);
+        } else {
+            handleInput('type', 'USER');
+        }
+    };
+
+    const handleInput = useCallback((name: any, value: any) => {
+        setInput((prev) => {
+            return { ...prev, [name]: value };
+        });
+    }, []);
+
+    const doLogin = useCallback(async () => {
+        console.warn(input);
+        try {
+            await logIn(input.nick, input.password);
+            await router.push(`${router.query.referrer ?? '/'}`);
+        } catch (err: any) {
+            await sweetMixinErrorAlert(err.message);
+        }
+    }, [input]);
+
+    const doSignUp = useCallback(async () => {
+        console.warn(input);
+        try {
+            await signUp(input.nick, input.password, input.phone, input.type);
+            await router.push(`${router.query.referrer ?? '/'}`);
+        } catch (err: any) {
+            await sweetMixinErrorAlert(err.message);
+        }
+    }, [input]);
+
+    if (device === 'mobile') {
+        return <div>LOGIN MOBILE</div>;
+    } else {
+        return (
+            <Stack className={'join-page'}>
+                <Stack className={'container'}>
+                    <Stack className={'main'}>
+                        <Stack className={'left'}>
+                            <Box className={'logo'}>
+                                <img src="/img/logo/favicon.svg" alt="logo" /> {/* Logo yo'lini tekshiring */}
+                                <span>Tripifly</span>
+                            </Box>
+                            <Box className={'info'}>
+                                <span>{loginView ? 'Login' : 'Signup'}</span>
+                                <p>{loginView ? 'Welcome back! Please enter your details.' : 'Create an account to start your journey.'}</p>
+                            </Box>
+                            <Box className={'input-wrap'}>
+                                <div className={'input-box'}>
+                                    <span>Nickname</span>
+                                    <input
+                                        type="text"
+                                        placeholder={'Enter Nickname'}
+                                        onChange={(e) => handleInput('nick', e.target.value)}
+                                        required={true}
+                                        onKeyDown={(event) => {
+                                            if (event.key == 'Enter' && loginView) doLogin();
+                                            if (event.key == 'Enter' && !loginView) doSignUp();
+                                        }}
+                                    />
+                                </div>
+                                <div className={'input-box'}>
+                                    <span>Password</span>
+                                    <input
+                                        type="password"
+                                        placeholder={'Enter Password'}
+                                        onChange={(e) => handleInput('password', e.target.value)}
+                                        required={true}
+                                        onKeyDown={(event) => {
+                                            if (event.key == 'Enter' && loginView) doLogin();
+                                            if (event.key == 'Enter' && !loginView) doSignUp();
+                                        }}
+                                    />
+                                </div>
+                                {!loginView && (
+                                    <div className={'input-box'}>
+                                        <span>Phone</span>
+                                        <input
+                                            type="text"
+                                            placeholder={'Enter Phone'}
+                                            onChange={(e) => handleInput('phone', e.target.value)}
+                                            required={true}
+                                            onKeyDown={(event) => {
+                                                if (event.key == 'Enter') doSignUp();
+                                            }}
+                                        />
+                                    </div>
+                                )}
+                            </Box>
+                            <Box className={'register'}>
+                                {!loginView && (
+                                    <div className={'type-option'}>
+                                        <span className={'text'}>I want to be registered as:</span>
+                                        <div className='options'>
+                                            <FormGroup>
+                                                <FormControlLabel
+                                                    control={
+                                                        <Checkbox
+                                                            size="small"
+                                                            name={'USER'}
+                                                            onChange={checkUserTypeHandler}
+                                                            checked={input?.type == 'USER'}
+                                                            sx={{color: '#1CA8CB', '&.Mui-checked': {color: '#1CA8CB'}}}
+                                                        />
+                                                    }
+                                                    label="User"
+                                                />
+                                            </FormGroup>
+                                            <FormGroup>
+                                                <FormControlLabel
+                                                    control={
+                                                        <Checkbox
+                                                            size="small"
+                                                            name={'AGENT'}
+                                                            onChange={checkUserTypeHandler}
+                                                            checked={input?.type == 'AGENT'}
+                                                            sx={{color: '#1CA8CB', '&.Mui-checked': {color: '#1CA8CB'}}}
+                                                        />
+                                                    }
+                                                    label="Agent"
+                                                />
+                                            </FormGroup>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {loginView && (
+                                    <div className={'remember-info'}>
+                                        <FormGroup>
+                                            <FormControlLabel 
+                                                control={<Checkbox defaultChecked size="small" sx={{color: '#1CA8CB', '&.Mui-checked': {color: '#1CA8CB'}}} />} 
+                                                label="Remember me" 
+                                            />
+                                        </FormGroup>
+                                        <a>Lost your password?</a>
+                                    </div>
+                                )}
+
+                                <Button
+                                    variant="contained"
+                                    className="submit-btn"
+                                    disabled={
+                                        loginView 
+                                        ? (input.nick == '' || input.password == '') 
+                                        : (input.nick == '' || input.password == '' || input.phone == '' || input.type == '')
+                                    }
+                                    onClick={loginView ? doLogin : doSignUp}
+                                >
+                                    {loginView ? 'LOGIN' : 'SIGNUP'} <img src="/img/icons/rightup.svg" alt="" style={{marginLeft: '10px'}}/>
+                                </Button>
+                            </Box>
+                            <Box className={'ask-info'}>
+                                {loginView ? (
+                                    <p>
+                                        Not registered yet?
+                                        <b onClick={() => viewChangeHandler(false)}> SIGNUP</b>
+                                    </p>
+                                ) : (
+                                    <p>
+                                        Have account?
+                                        <b onClick={() => viewChangeHandler(true)}> LOGIN</b>
+                                    </p>
+                                )}
+                            </Box>
+                        </Stack>
+                        <Stack className={'right'}></Stack>
+                    </Stack>
+                </Stack>
+            </Stack>
+        );
+    }
+};
+
+export default withLayoutBasic(Join);

@@ -1,0 +1,29 @@
+version: "3.3"
+
+services:
+  tripifly-api:
+    container_name: tripifly-api
+    restart: always
+    image: node:20.10.0
+    ports:
+      - "4002:3006"
+    volumes:
+      - ./:/usr/src/tripifly
+    working_dir: /usr/src/tripifly
+    networks:
+      - monorepo-network
+
+    # FOR PRODUCTION
+    command: bash -c "npm install && npm run build && npm run start:prod"
+
+networks:
+  monorepo-network:
+    driver: bridge
+
+
+# tripifly-next:  localhost:4000 <=> container:3000
+# tripifly-api:   localhost:4001 <=> container:3007
+# tripifly-batch: localhost:4002 <=> container:3008
+ 
+
+ 
